@@ -202,22 +202,22 @@ export const LoginPage: React.FC = () => {
   });
 
   return (
-    <div className={cn('flex min-h-screen w-full transition-colors', dark ? 'dark bg-slate-900 text-white' : 'bg-white text-slate-900')}>
+    <div className={cn('relative flex min-h-screen w-full transition-colors', dark ? 'dark bg-slate-900 text-white' : 'bg-white text-slate-900')}>
       <button
         type="button"
         onClick={toggleTheme}
-        className={cn('fixed right-5 top-5 z-50 flex h-10 w-10 items-center justify-center rounded-full border shadow-sm transition', dark ? 'border-slate-700 bg-slate-800 text-white hover:bg-slate-700' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50')}
+        className={cn('absolute right-5 top-5 z-50 flex h-10 w-10 items-center justify-center rounded-full border shadow-sm transition', dark ? 'border-slate-700 bg-slate-800 text-white hover:bg-slate-700' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50')}
         aria-label="Toggle theme"
       >
         {dark ? <Sun size={16} /> : <Moon size={16} />}
       </button>
       {/* Left side: Premium Image Cover */}
-      <div className="login-hero-bg relative hidden w-1/2 lg:block bg-gradient-to-br from-[#E6F4F1] to-[#F9FAFB]">
+      <div className="login-hero-bg relative hidden w-1/2 min-w-0 overflow-hidden lg:flex bg-gradient-to-br from-[#E6F4F1] to-[#F9FAFB]">
         {/* Abstract background blobs */}
         <div className="absolute -top-32 -left-32 h-96 w-96 rounded-full bg-[#B7DDD6] blur-3xl opacity-30" />
         <div className="absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-[#006B5D] blur-3xl opacity-10" />
 
-        <div className="absolute inset-0 z-20 flex flex-col justify-center gap-12 p-12 pb-32 text-[#101828]">
+        <div className="relative z-20 m-auto flex w-full max-w-lg flex-col gap-8 p-8 text-[#101828]">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#006B5D]">
               <GraduationCap size={24} className="text-white" />
@@ -249,16 +249,16 @@ export const LoginPage: React.FC = () => {
       </div>
 
       {/* Right side: Login Form */}
-      <div className={cn('flex w-full flex-col justify-center px-6 lg:w-1/2 lg:px-20 xl:px-32', dark ? 'bg-slate-900' : 'bg-white')}>
+      <div className={cn('flex w-full min-w-0 flex-col justify-center px-4 py-5 sm:px-6 lg:w-1/2 lg:px-14', dark ? 'bg-slate-900' : 'bg-white')}>
         <div className="mx-auto w-full max-w-sm">
-          <div className="mb-8 flex items-center gap-3 lg:hidden">
+          <div className="mb-4 flex items-center gap-3 lg:hidden">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#006B5D] text-white shadow-lg">
               <GraduationCap size={24} />
             </div>
             <span className={cn('text-xl font-extrabold', panelText)}>KinderGuide</span>
           </div>
 
-          <div className="mb-5">
+          <div className="mb-4">
             <h2 className={cn('text-3xl font-extrabold tracking-tight', panelText)}>
               Welcome back
             </h2>
@@ -267,14 +267,14 @@ export const LoginPage: React.FC = () => {
             </p>
           </div>
 
-          <div className={cn('mb-6 grid grid-cols-4 gap-1.5 rounded-xl p-1', dark ? 'bg-slate-800' : 'bg-white')}>
+          <div className={cn('mb-4 grid grid-cols-4 gap-1.5 rounded-xl p-1', dark ? 'bg-slate-800' : 'bg-white')}>
             {ROLES.map(r => (
               <button
                 key={r.role}
                 type="button"
                 onClick={() => handleRoleSelect(r.role)}
                 className={cn(
-                  'flex min-h-[64px] flex-col items-center justify-center gap-1.5 rounded-lg px-2 text-[11px] font-bold transition-all border',
+                  'flex min-h-14 flex-col items-center justify-center gap-1.5 rounded-lg px-1 text-[11px] font-bold transition-all border',
                   selectedRole === r.role
                     ? 'bg-white text-[#006B5D] shadow-[0_2px_8px_rgba(0,0,0,0.08)] border-[#B7DDD6]'
                     : dark ? 'text-slate-300 border-slate-700 hover:bg-slate-800' : 'text-[#667085] border-transparent hover:bg-[#F6FAF9] hover:text-[#344054]'
@@ -288,7 +288,7 @@ export const LoginPage: React.FC = () => {
             ))}
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <Label htmlFor="email" className={cn('text-sm font-bold', dark ? 'text-slate-200' : 'text-[#344054]')}>
                 Email
@@ -328,7 +328,7 @@ export const LoginPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-1">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
               <label className={cn('flex items-center gap-2.5 text-sm font-medium', dark ? 'text-slate-400' : 'text-[#667085]')}>
                 <input
                   type="checkbox"
@@ -380,18 +380,18 @@ export const LoginPage: React.FC = () => {
             </Button>
           </form>
 
-          <div className={cn('mt-6 rounded-xl border p-5', dark ? 'border-slate-700 bg-slate-800' : 'border-[#EAECF0] bg-white')}>
-            <div className="mb-4 flex items-center justify-between">
+          <div className={cn('mt-4 rounded-xl border p-4', dark ? 'border-slate-700 bg-slate-800' : 'border-[#EAECF0] bg-white')}>
+            <div className="mb-2 flex items-center justify-between">
               <p className={cn('text-sm font-bold', dark ? 'text-slate-200' : 'text-[#344054]')}>Demo Account</p>
               <span className={cn('rounded-full border px-2.5 py-0.5 text-xs font-bold', dark ? 'border-slate-600 bg-slate-900 text-slate-200' : 'border-[#EAECF0] bg-white text-[#344054]')}>
                 {roleConfig.label}
               </span>
             </div>
-            <p className={cn('mb-3 text-sm', dark ? 'text-slate-300' : 'text-slate-600')}>
+            <p className={cn('mb-2 text-sm', dark ? 'text-slate-300' : 'text-slate-600')}>
               Fill the credentials, then select Sign in to explore sample data.
             </p>
             {demoCred ? (
-              <div className="space-y-3">
+              <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-1 break-all text-sm">
                   <span className={dark ? 'text-slate-400' : 'text-[#667085]'}>Email</span>
                   <span className={cn('font-mono font-medium', dark ? 'text-slate-100' : 'text-[#101828]')}>{demoCred.email}</span>
