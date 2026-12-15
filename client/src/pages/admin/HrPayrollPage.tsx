@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { StatCard } from '@/components/shared/StatCard';
+import { demoRole } from '@/lib/demo';
 import { useData } from '@/context/DataContext';
 import { formatPKR, todayISO } from '@/lib/utils';
 
@@ -17,7 +18,7 @@ const payrollKey = 'kg_hr_payroll';
 
 const readJson = <T,>(key: string, fallback: T): T => {
   try {
-    const raw = localStorage.getItem(key);
+    const raw = demoRole() ? null : localStorage.getItem(key);
     return raw ? JSON.parse(raw) as T : fallback;
   } catch {
     return fallback;
@@ -33,7 +34,7 @@ export const HrPayrollPage: React.FC = () => {
   const saveSalary = (id: string, value: string) => {
     const next = { ...salary, [id]: Math.max(0, Number(value) || 0) };
     setSalary(next);
-    localStorage.setItem(salaryKey, JSON.stringify(next));
+    if (!demoRole()) localStorage.setItem(salaryKey, JSON.stringify(next));
   };
 
   const rows = useMemo(() => teachers.map(t => {
@@ -54,7 +55,7 @@ export const HrPayrollPage: React.FC = () => {
     const run = { id: `pay-${Date.now()}`, month, gross, deductions, net, staff: rows.length };
     const next = [run, ...runs].slice(0, 12);
     setRuns(next);
-    localStorage.setItem(payrollKey, JSON.stringify(next));
+    if (!demoRole()) localStorage.setItem(payrollKey, JSON.stringify(next));
   };
 
   return (

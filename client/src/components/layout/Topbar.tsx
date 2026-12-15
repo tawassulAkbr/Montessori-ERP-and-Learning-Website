@@ -30,7 +30,7 @@ function crumbLabel(crumb: string): string {
 }
 
 export const Topbar: React.FC = () => {
-  const { currentUser, logout } = useAuth();
+  const { currentUser, logout, isDemo } = useAuth();
   const { notifications, markNotificationRead, aiEnabled, toggleAi, pendingWrites } = useData();
   const { openMobile } = useSidebar();
   const navigate = useNavigate();
@@ -129,7 +129,7 @@ export const Topbar: React.FC = () => {
           </button>
 
           {/* AI features toggle */}
-          <button
+          {!isDemo && <button
             onClick={toggleAi}
             title={aiEnabled ? 'Hide AI assistant & insights' : 'Show AI assistant & insights'}
             className={`flex h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors ${
@@ -140,7 +140,7 @@ export const Topbar: React.FC = () => {
           >
             <Sparkles size={15} />
             <span>AI</span>
-          </button>
+          </button>}
 
           {/* Notifications */}
           <div className="relative" ref={notifRef}>

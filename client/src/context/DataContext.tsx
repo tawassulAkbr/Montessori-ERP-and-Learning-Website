@@ -105,7 +105,13 @@ const EMPTY_LIVE_CLASS: LiveClassSession = {
 };
 
 export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { isAuthenticated, role, token, currentUser } = useAuth();
+  const { currentUser, isDemo } = useAuth();
+  // Reset all loaded records when moving between accounts or entering a demo.
+  return <SessionData key={(isDemo ? 'demo:' : 'account:') + (currentUser?.id ?? 'guest')}>{children}</SessionData>;
+};
+
+const SessionData: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { isAuthenticated, role, token, currentUser, isDemo } = useAuth();
   const userId = currentUser?.id ?? 'anon';
 
   const [loading, setLoading] = useState(false);
@@ -340,7 +346,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Hydrate from the API once authenticated; fall back to the offline cache
   // when the network or API server is unreachable.
   useEffect(() => {
-    if (!isAuthenticated || !token) return;
+    if (!isAuthenticated || (!token && !isDemo)) return;
     let cancelled = false;
     setLoading(true);
     const fbPath = role === 'admin' ? '/admin/feedback'
@@ -375,7 +381,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     loadFinance();
     loadInventory();
     return () => { cancelled = true; };
-  }, [isAuthenticated, token, role, applyBootstrap, loadAssignments, loadFinance, loadInventory, userId, isOnline]);
+  }, [isAuthenticated, token, isDemo, role, applyBootstrap, loadAssignments, loadFinance, loadInventory, userId, isOnline]);
 
   // Display-parity: derive auto-absent for teachers locally (server derives it on read too).
   useEffect(() => {
@@ -755,7 +761,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     <DataContext.Provider
       value={{
         offlineMode, isOnline, lastSyncedAt, pendingWrites, lastQueuedAt,
-        aiEnabled, toggleAi,
+        aiEnabled: !isDemo && aiEnabled, toggleAi,
         admins, students, teachers, parents, notifications, teacherAttendance,
         lessons, tests, testResults, attendance, leaveRequests, remarks, dailyWork, schedules, liveClass,
         feedbacks, addFeedback, markFeedbackRead,

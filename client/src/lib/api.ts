@@ -1,3 +1,4 @@
+import { demoRole, demoRequest, demoNotice } from './demo';
 import { enqueue } from './offlineQueue';
 
 const TOKEN_KEY = 'kg_token';
@@ -27,6 +28,9 @@ export class QueuedError extends Error {
 }
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const role = demoRole();
+  if (role && !(method === 'POST' && path === '/auth/login')) return demoRequest(role, method, path, body) as T;
+
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -73,6 +77,7 @@ export const apiPatch = <T>(path: string, body?: unknown) => request<T>('PATCH',
 export const apiDelete = <T>(path: string) => request<T>('DELETE', path);
 
 export async function uploadFile(file: File): Promise<{ fileName: string; filePath: string; url: string }> {
+  if (demoRole()) throw new Error(demoNotice);
   const form = new FormData();
   form.append('file', file);
   const headers: Record<string, string> = {};

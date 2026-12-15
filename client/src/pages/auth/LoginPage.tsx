@@ -5,6 +5,7 @@ import { Eye, EyeOff, GraduationCap, BookOpen, Heart, ShieldCheck, ArrowRight, L
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { DEMO_ACCOUNTS } from '@/lib/demo';
 import { ApiError } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import type { Role } from '@/types';
@@ -24,7 +25,6 @@ const ROLE_REDIRECTS: Record<Role, string> = {
   admin: '/admin/dashboard',
 };
 
-// Known seeded accounts (passwords are hashed in the DB; these hints exist for demo access).
 function savedEmail(role: Role) {
   try {
     return localStorage.getItem('kg-login-email:' + role) || '';
@@ -32,13 +32,6 @@ function savedEmail(role: Role) {
     return '';
   }
 }
-
-const DEMO_ACCOUNTS: Record<Role, { email: string; password: string }> = {
-  teacher: { email: 'amina.khan@faculty.kinderguide.com', password: 'teacher123' },
-  student: { email: 'bilal.ahmed@kinderguide.com', password: 'student123' },
-  parent: { email: 'bilal.ahmed@parent.kinderguide.com', password: 'parent123' },
-  admin: { email: 'admin@kinderguide.com', password: 'admin123' },
-};
 
 const HERO_COPY: Record<Role, { headline: string; subtitle: string }> = {
   teacher: {
@@ -394,9 +387,12 @@ export const LoginPage: React.FC = () => {
                 {roleConfig.label}
               </span>
             </div>
+            <p className={cn('mb-3 text-sm', dark ? 'text-slate-300' : 'text-slate-600')}>
+              Fill the credentials, then select Sign in to explore sample data.
+            </p>
             {demoCred ? (
               <div className="space-y-3">
-                <div className="flex items-center justify-between text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-1 break-all text-sm">
                   <span className={dark ? 'text-slate-400' : 'text-[#667085]'}>Email</span>
                   <span className={cn('font-mono font-medium', dark ? 'text-slate-100' : 'text-[#101828]')}>{demoCred.email}</span>
                 </div>
