@@ -17,10 +17,15 @@ const AuthContext = createContext<AuthContextType | null>(null);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [currentUser, setCurrentUser] = useState<User | null>(() => {
-    const saved = sessionStorage.getItem('kg_user');
-    return saved ? JSON.parse(saved) : null;
+    if (!getToken()) return null;
+    try {
+      return JSON.parse(sessionStorage.getItem('kg_user') || 'null');
+    } catch {
+      return null;
+    }
   });
   const [role, setRole] = useState<Role | null>(() => {
+    if (!getToken()) return null;
     return (sessionStorage.getItem('kg_role') as Role) || null;
   });
   const [token, setTokenState] = useState<string | null>(() => getToken());
@@ -62,19 +67,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Refresh the stored user from the server on load so profile edits
   // (avatar, name, details) made earlier are never stale after a reload.
   useEffect(() => {
-    if (!getToken()) return;
-    apiGet<{ user: User }>('/auth/me')
-      .then(res => applyUser(res.user))
-      .catch(err => {
-        if (err && typeof err === 'object' && 'status' in err && (err as { status: number }).status === 401) {
-          clearToken();
-          setTokenState(null);
-          setCurrentUser(null);
-          setRole(null);
-          sessionStorage.removeItem('kg_user');
-          sessionStorage.removeItem('kg_role');
-        }
-      });
+    let active = true;
+    const initialToken = getToken();
+    const expire = () => {
+      setTokenState(null);
+      setCurrentUser(null);
+      setRole(null);
+      sessionStorage.removeItem('kg_user');
+      sessionStorage.removeItem('kg_role');
+    };
+    window.addEventListener('kg-session-expired', expire);
+    if (initialToken) {
+      apiGet<{ user: User }>('/auth/me')
+        .then(res => {
+          if (active && initialToken === getToken()) applyUser(res.user);
+        })
+        .catch(err => {
+          if (active && initialToken === getToken() && err?.status === 401) {
+            clearToken();
+            expire();
+          }
+        });
+    }
+    return () => {
+      active = false;
+      window.removeEventListener('kg-session-expired', expire);
+    };
   }, [applyUser]);
 
   return (

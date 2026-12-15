@@ -2,9 +2,9 @@ import { enqueue } from './offlineQueue';
 
 const TOKEN_KEY = 'kg_token';
 
-export const getToken = (): string | null => localStorage.getItem(TOKEN_KEY);
-export const setToken = (token: string): void => localStorage.setItem(TOKEN_KEY, token);
-export const clearToken = (): void => localStorage.removeItem(TOKEN_KEY);
+export const getToken = (): string | null => sessionStorage.getItem(TOKEN_KEY);
+export const setToken = (token: string): void => sessionStorage.setItem(TOKEN_KEY, token);
+export const clearToken = (): void => sessionStorage.removeItem(TOKEN_KEY);
 
 export class ApiError extends Error {
   status: number;
@@ -39,15 +39,16 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch (err) {
-    if (method !== 'GET' && token) {
+    if (method !== 'GET' && token && token === getToken() && !path.startsWith('/auth/')) {
       const queued = enqueue({ method, path, body });
       throw new QueuedError(queued.opId);
     }
     throw err;
   }
 
-  if (res.status === 401) {
+  if (res.status === 401 && token && token === getToken() && !path.startsWith('/auth/')) {
     clearToken();
+    window.dispatchEvent(new Event('kg-session-expired'));
   }
 
   let data: unknown = null;

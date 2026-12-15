@@ -12,7 +12,6 @@ KinderGuide is a role-based Montessori school platform with dashboards for admin
 ## Setup
 
 ```bash
-npm install
 cd server
 npm install
 copy .env.example .env
@@ -24,6 +23,8 @@ npm run dev
 In a second terminal:
 
 ```bash
+cd client
+npm install
 npm run dev
 ```
 
@@ -32,7 +33,7 @@ API: `http://localhost:4000/api`
 
 ## Environment
 
-Root `.env` is optional for the Vite app. Backend settings live in `server/.env`.
+The `client/.env` file is optional for the Vite app. Backend settings live in `server/.env`.
 
 Required backend variables:
 
@@ -61,9 +62,10 @@ AI_MODEL="gpt-4o-mini"
 ## Commands
 
 ```bash
+cd client
 npm run lint
 npm run build
-cd server
+cd ../server
 npm run typecheck
 npm run db:migrate
 npm run db:seed
@@ -71,7 +73,7 @@ npm run db:seed
 
 ## Architecture
 
-- `src/`: React app, role routes, dashboards, shared UI, offline cache/queue, AI panel.
+- `client/src/`: React app, role routes, dashboards, shared UI, offline cache/queue, AI panel.
 - `server/src/routes/`: Express API modules for auth, admin, teacher, family, academics, finance, inventory, assignments, messages, AI, and uploads.
 - `server/prisma/schema.prisma`: PostgreSQL schema with school tenants, users, credentials, attendance, payments, inventory, learning, and communications.
 - `server/prisma/migrations/`: database migration history.
