@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import type { User, Role } from '../types';
 import { ApiError, apiGet, apiPost, setToken, clearToken, getToken } from '@/lib/api';
+import { DEMO_ACCOUNTS, demoRole, demoUser, setDemoRole } from '@/lib/demo';
 import { clear as clearQueue } from '@/lib/offlineQueue';
 
 interface AuthContextType {
@@ -11,12 +12,15 @@ interface AuthContextType {
   logout: () => void;
   applyUser: (user: User) => void;
   isAuthenticated: boolean;
+  isDemo: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [demo, setDemo] = useState<Role | null>(() => demoRole());
   const [currentUser, setCurrentUser] = useState<User | null>(() => {
+    if (demo) return demoUser(demo);
     if (!getToken()) return null;
     try {
       return JSON.parse(sessionStorage.getItem('kg_user') || 'null');
@@ -25,6 +29,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   });
   const [role, setRole] = useState<Role | null>(() => {
+    if (demo) return demo;
     if (!getToken()) return null;
     return (sessionStorage.getItem('kg_role') as Role) || null;
   });
@@ -32,6 +37,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const login = useCallback(async (email: string, password: string, selectedRole: Role): Promise<boolean> => {
     try {
+      const address = email.trim().toLowerCase();
+      if (Object.values(DEMO_ACCOUNTS).some(account => account.email === address)) {
+        const account = DEMO_ACCOUNTS[selectedRole];
+        if (account.email !== address || account.password !== password) return false;
+        clearToken();
+        sessionStorage.removeItem('kg_user');
+        sessionStorage.removeItem('kg_role');
+        setDemoRole(selectedRole);
+        setDemo(selectedRole);
+        setTokenState(null);
+        setCurrentUser(demoUser(selectedRole));
+        setRole(selectedRole);
+        return true;
+      }
       const res = await apiPost<{ token: string; user: User }>('/auth/login', {
         email: email.trim(),
         password,
@@ -40,6 +59,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (!res?.token || !res.user?.id || res.user.role !== selectedRole) {
         throw new Error('Unexpected login response');
       }
+      setDemoRole(null);
+      setDemo(null);
       setToken(res.token);
       setTokenState(res.token);
       setCurrentUser(res.user);
@@ -55,7 +76,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const logout = useCallback(() => {
     clearToken();
-    clearQueue();
+    if (!demoRole()) clearQueue();
+    setDemoRole(null);
+    setDemo(null);
     setTokenState(null);
     setCurrentUser(null);
     setRole(null);
@@ -100,7 +123,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [applyUser]);
 
   return (
-    <AuthContext.Provider value={{ currentUser, role, token, login, logout, applyUser, isAuthenticated: !!currentUser && !!token }}>
+    <AuthContext.Provider value={{ currentUser, role, token, login, logout, applyUser, isDemo: !!demo, isAuthenticated: !!currentUser && (!!token || !!demo) }}>
       {children}
     </AuthContext.Provider>
   );

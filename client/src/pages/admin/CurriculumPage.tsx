@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { StatCard } from '@/components/shared/StatCard';
+import { demoRole } from '@/lib/demo';
 import { useData } from '@/context/DataContext';
 import { MONTESSORI_CLASSES, todayISO } from '@/lib/utils';
 
@@ -14,7 +15,7 @@ type CurriculumItem = { id: string; className: string; area: string; objective: 
 const key = 'kg_curriculum_scope';
 const read = (): CurriculumItem[] => {
   try {
-    const raw = localStorage.getItem(key);
+    const raw = demoRole() ? null : localStorage.getItem(key);
     return raw ? JSON.parse(raw) as CurriculumItem[] : [];
   } catch {
     return [];
@@ -37,7 +38,7 @@ export const CurriculumPage: React.FC = () => {
 
   const save = (next: CurriculumItem[]) => {
     setItems(next);
-    localStorage.setItem(key, JSON.stringify(next));
+    if (!demoRole()) localStorage.setItem(key, JSON.stringify(next));
   };
 
   const add = (e: React.FormEvent) => {
