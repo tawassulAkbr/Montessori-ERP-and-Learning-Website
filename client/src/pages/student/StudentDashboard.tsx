@@ -81,7 +81,7 @@ export const StudentDashboard: React.FC = () => {
                 <span className="text-[10px] font-bold bg-white/25 px-2 py-0.5 rounded-full">DONE TODAY ✓</span>
               )}
             </div>
-            <p className="mt-0.5 text-xs text-white/75">
+            <p className="mt-0.5 text-xs text-white!">
               Level {streakInfo?.level ?? 1} · {streakInfo?.totalXp ?? 0} XP · {streakInfo?.badges.length ?? 0} badge{(streakInfo?.badges.length ?? 0) !== 1 ? 's' : ''} earned
             </p>
           </div>
