@@ -245,10 +245,10 @@ export const StudentLearningPage: React.FC = () => {
         <Card className="overflow-hidden">
           <div className="bg-gradient-to-r from-[#006B5D] to-[#007A6B] p-6 text-center text-white">
             <div className="text-5xl mb-2">{result.perfect ? '🏆' : result.correct >= result.total / 2 ? '🎉' : '💪'}</div>
-            <h2 className="text-2xl font-bold">
+            <h2 className="text-2xl font-bold text-white!">
               {result.perfect ? 'Perfect Round!' : result.correct >= result.total / 2 ? 'Great Job!' : 'Keep Practising!'}
             </h2>
-            <p className="text-[#006B5D] text-sm mt-1">You scored {result.correct} out of {result.total}</p>
+            <p className="text-white! text-sm mt-1">You scored {result.correct} out of {result.total}</p>
           </div>
           <CardContent className="p-6 space-y-4">
             <div className="grid grid-cols-3 gap-3 text-center">
