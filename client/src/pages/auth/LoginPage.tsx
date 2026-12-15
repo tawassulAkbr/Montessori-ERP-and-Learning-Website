@@ -5,6 +5,7 @@ import { Eye, EyeOff, GraduationCap, BookOpen, Heart, ShieldCheck, ArrowRight, L
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { ApiError } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import type { Role } from '@/types';
 import { cn } from '@/lib/utils';
@@ -24,6 +25,14 @@ const ROLE_REDIRECTS: Record<Role, string> = {
 };
 
 // Known seeded accounts (passwords are hashed in the DB; these hints exist for demo access).
+function savedEmail(role: Role) {
+  try {
+    return localStorage.getItem('kg-login-email:' + role) || '';
+  } catch {
+    return '';
+  }
+}
+
 const DEMO_ACCOUNTS: Record<Role, { email: string; password: string }> = {
   teacher: { email: 'amina.khan@faculty.kinderguide.com', password: 'teacher123' },
   student: { email: 'bilal.ahmed@kinderguide.com', password: 'student123' },
@@ -134,7 +143,8 @@ const RoleIllustration: React.FC<{ role: Role }> = ({ role }) => {
 
 export const LoginPage: React.FC = () => {
   const [selectedRole, setSelectedRole] = useState<Role>('teacher');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => savedEmail('teacher'));
+  const [remember, setRemember] = useState(() => !!email);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
@@ -149,11 +159,19 @@ export const LoginPage: React.FC = () => {
   const panelText = dark ? 'text-white' : 'text-[#101828]';
 
   const handleRoleSelect = (role: Role) => {
+    if (loading || role === selectedRole) return;
+    const saved = savedEmail(role);
+    setEmail(saved);
+    setRemember(!!saved);
+    setPassword('');
+    setShowPassword(false);
     setSelectedRole(role);
     setError('');
   };
 
   const handleDemoCredentialFill = (role: Role) => {
+    if (loading) return;
+    setShowPassword(false);
     const account = DEMO_ACCOUNTS[role];
     setSelectedRole(role);
     setError('');
@@ -165,13 +183,24 @@ export const LoginPage: React.FC = () => {
     e.preventDefault();
     setLoading(true);
     setError('');
-    const ok = await login(email, password, selectedRole);
-    if (ok) {
+    try {
+      if (!await login(email, password, selectedRole)) {
+        setError('Invalid credentials for this portal. Check your email, password and role.');
+        return;
+      }
+      if (remember) {
+        try {
+          localStorage.setItem('kg-login-email:' + selectedRole, email.trim());
+        } catch { /* Email storage is optional. */ }
+      }
       navigate(ROLE_REDIRECTS[selectedRole]);
-    } else {
-      setError('Invalid credentials for this portal. Accounts are issued by the school admin.');
+    } catch (err) {
+      setError(err instanceof ApiError && err.status === 429
+        ? 'Too many sign-in attempts. Please wait before trying again.'
+        : 'Sign-in is unavailable. Check your connection or try again later.');
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   const toggleTheme = () => setDark(v => {
@@ -310,9 +339,19 @@ export const LoginPage: React.FC = () => {
               <label className={cn('flex items-center gap-2.5 text-sm font-medium', dark ? 'text-slate-400' : 'text-[#667085]')}>
                 <input
                   type="checkbox"
+                  disabled={loading}
+                  checked={remember}
+                  onChange={e => {
+                    setRemember(e.target.checked);
+                    if (!e.target.checked) {
+                      try {
+                        localStorage.removeItem('kg-login-email:' + selectedRole);
+                      } catch { /* Storage may be unavailable. */ }
+                    }
+                  }}
                   className="h-4 w-4 rounded border-[#D0D5DD] text-[#006B5D] focus:ring-[#E6F4F1]"
                 />
-                Remember me
+                Remember email
               </label>
               <Link
                 to="/forgot-password"
@@ -328,7 +367,7 @@ export const LoginPage: React.FC = () => {
                 animate={{ opacity: 1, y: 0 }}
                 className="rounded-xl border border-red-200 bg-red-50 p-4"
               >
-                <p className="text-sm font-semibold text-red-600">{error}</p>
+                <p role="alert" className="text-sm font-semibold text-red-600">{error}</p>
               </motion.div>
             )}
 

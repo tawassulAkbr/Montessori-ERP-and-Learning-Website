@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import type { User, Role } from '../types';
-import { apiGet, apiPost, setToken, clearToken, getToken } from '@/lib/api';
+import { ApiError, apiGet, apiPost, setToken, clearToken, getToken } from '@/lib/api';
 import { clear as clearQueue } from '@/lib/offlineQueue';
 
 interface AuthContextType {
@@ -33,10 +33,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const login = useCallback(async (email: string, password: string, selectedRole: Role): Promise<boolean> => {
     try {
       const res = await apiPost<{ token: string; user: User }>('/auth/login', {
-        email,
+        email: email.trim(),
         password,
         role: selectedRole,
       });
+      if (!res?.token || !res.user?.id || res.user.role !== selectedRole) {
+        throw new Error('Unexpected login response');
+      }
       setToken(res.token);
       setTokenState(res.token);
       setCurrentUser(res.user);
@@ -44,8 +47,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       sessionStorage.setItem('kg_user', JSON.stringify(res.user));
       sessionStorage.setItem('kg_role', selectedRole);
       return true;
-    } catch {
-      return false;
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) return false;
+      throw err;
     }
   }, []);
 
