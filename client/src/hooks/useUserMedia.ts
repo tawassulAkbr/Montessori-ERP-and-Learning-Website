@@ -17,6 +17,8 @@ export interface UserMediaControls {
 // the real camera + microphone, toggle them, and release them on unmount.
 export function useUserMedia(): UserMediaControls {
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const requestId = useRef(0);
+  const pending = useRef(false);
   const streamRef = useRef<MediaStream | null>(null);
   const [hasStream, setHasStream] = useState(false);
   const [micOn, setMicOn] = useState(true);
@@ -42,16 +44,24 @@ export function useUserMedia(): UserMediaControls {
       setError('This browser does not support camera or microphone access.');
       return;
     }
+    if (pending.current) return;
+    pending.current = true;
+    const id = ++requestId.current;
     setRequesting(true);
     setError(null);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      if (id !== requestId.current) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
       streamRef.current = stream;
       setHasStream(true);
       setMicOn(true);
       setCamOn(true);
       attach();
     } catch (err) {
+      if (id !== requestId.current) return;
       const name = err instanceof DOMException ? err.name : '';
       if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') {
         setError('Camera/microphone permission was denied. Allow access from the browser address bar and try again.');
@@ -63,13 +73,19 @@ export function useUserMedia(): UserMediaControls {
         setError('Could not start the camera or microphone.');
       }
     } finally {
-      setRequesting(false);
+      if (id === requestId.current) {
+        pending.current = false;
+        setRequesting(false);
+      }
     }
   }, [attach]);
 
   const stop = useCallback(() => {
+    requestId.current++;
+    pending.current = false;
     streamRef.current?.getTracks().forEach(t => t.stop());
     streamRef.current = null;
+    setRequesting(false);
     setHasStream(false);
     if (videoRef.current) videoRef.current.srcObject = null;
   }, []);
@@ -92,6 +108,8 @@ export function useUserMedia(): UserMediaControls {
 
   // Release the camera/mic when the component unmounts.
   useEffect(() => () => {
+    requestId.current++;
+    pending.current = false;
     streamRef.current?.getTracks().forEach(t => t.stop());
     streamRef.current = null;
   }, []);

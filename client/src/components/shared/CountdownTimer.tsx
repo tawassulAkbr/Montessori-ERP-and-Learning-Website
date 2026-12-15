@@ -27,6 +27,7 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({ dueAt, className
 
   const { ms, days, hours, minutes } = diffParts(target, now);
 
+  if (!Number.isFinite(target)) return <span className={className}>Deadline unavailable</span>;
   if (ms <= 0) {
     return (
       <span className={cn('inline-flex items-center gap-1 text-[11px] font-bold text-[#667085] bg-slate-100 px-2 py-0.5 rounded-full', className)}>
@@ -39,7 +40,7 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({ dueAt, className
     ? `${days}d ${hours}h left`
     : hours > 0
       ? `${hours}h ${minutes}m left`
-      : `${minutes}m left`;
+      : minutes ? `${minutes}m left` : '<1m left';
 
   const urgent = ms < 60 * 60 * 1000;
   const warning = !urgent && ms < 24 * 60 * 60 * 1000;

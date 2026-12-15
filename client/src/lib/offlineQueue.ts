@@ -10,7 +10,7 @@ export interface QueuedOp {
   ts: number;
 }
 
-export type ReplayStopReason = 'auth' | 'offline' | 'server';
+export type ReplayStopReason = 'auth' | 'offline' | 'server' | 'storage';
 
 export interface ReplayResult {
   sent: number;
@@ -43,14 +43,15 @@ function read(): QueuedOp[] {
   }
 }
 
-function write(ops: QueuedOp[]): void {
+function write(ops: QueuedOp[]): boolean {
   try {
     if (ops.length === 0) localStorage.removeItem(storageKey());
     else localStorage.setItem(storageKey(), JSON.stringify(ops));
   } catch {
-    // Quota exceeded or storage disabled — the optimistic UI state still stands.
+    return false;
   }
   emit();
+  return true;
 }
 
 function emit(): void {
@@ -79,9 +80,8 @@ export function enqueue(op: Omit<QueuedOp, 'opId' | 'ts'>): QueuedOp {
     ts: Date.now(),
   };
   const ops = read();
-  ops.push(queued);
-  // Drop the oldest writes first: a stale mutation is worth less than a fresh one.
-  write(ops.slice(-CAP));
+  if (ops.length >= CAP) throw new Error('Offline queue full. Reconnect and sync before saving.');
+  if (!write([...ops, queued])) throw new Error('Unable to save offline. Check browser storage.');
   return queued;
 }
 
@@ -89,8 +89,8 @@ export function clear(): void {
   write([]);
 }
 
-function drop(opId: string): void {
-  write(read().filter(o => o.opId !== opId));
+function drop(opId: string): boolean {
+  return write(read().filter(o => o.opId !== opId));
 }
 
 /**
@@ -103,12 +103,17 @@ export async function replayAll(): Promise<ReplayResult> {
   const token = getToken();
   if (!token) return { sent: 0, remaining: pendingCount(), stopped: 'auth' };
 
+  const owner = userId;
   replaying = true;
   let sent = 0;
   let stopped: ReplayStopReason | undefined;
 
   try {
     for (const op of read()) {
+      if (owner !== userId || token !== getToken()) {
+        stopped = 'auth';
+        break;
+      }
       let res: Response;
       try {
         res = await fetch(`/api${op.path}`, {
@@ -125,8 +130,15 @@ export async function replayAll(): Promise<ReplayResult> {
         break;
       }
 
+      if (owner !== userId || token !== getToken()) {
+        stopped = 'auth';
+        break;
+      }
       if (res.ok || [400, 404, 409, 422].includes(res.status)) {
-        drop(op.opId);
+        if (!drop(op.opId)) {
+          stopped = 'storage';
+          break;
+        }
         sent += 1;
         continue;
       }
